@@ -1,0 +1,12 @@
+services:
+  medicab:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: "file:/app/data/cabinet.db"
+      AUTH_SECRET: ${AUTH_SECRET}
+    volumes:
+      - ./data:/app/data
+      - ./data/backups:/app/backups

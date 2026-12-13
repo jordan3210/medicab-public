@@ -1,0 +1,267 @@
+// MediCab — schéma de la base de données
+// SQLite par défaut (fichier local). Pour PostgreSQL : changez provider et DATABASE_URL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Rôles : ADMIN | MEDECIN | SECRETAIRE
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("SECRETAIRE")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  lastLoginAt  DateTime?
+
+  consultations  Consultation[]
+  stockMovements StockMovement[]
+  auditLogs      AuditLog[]
+}
+
+/// Paramètres du cabinet (une seule ligne, id = "default")
+model Settings {
+  id               String @id @default("default")
+  cabinetName      String @default("Cabinet Médical")
+  doctorName       String @default("Dr.")
+  specialty        String @default("Médecine générale")
+  address          String @default("")
+  city             String @default("")
+  phone            String @default("")
+  email            String @default("")
+  inpe             String @default("")
+  currency         String @default("MAD")
+  consultationFee  Float  @default(250)
+  openingHour      Int    @default(9)
+  closingHour      Int    @default(18)
+  slotMinutes      Int    @default(20)
+  reminderTemplate String @default("Bonjour {patient}, nous vous rappelons votre rendez-vous au {cabinet} le {date} à {heure}. Merci de nous prévenir en cas d'empêchement. Tél : {telephone}")
+  reminderHoursBefore Int @default(24)
+}
+
+model Patient {
+  id               String    @id @default(cuid())
+  fileNumber       String    @unique
+  firstName        String
+  lastName         String
+  gender           String    @default("F") // F | M
+  birthDate        DateTime?
+  cin              String?
+  phone            String?
+  email            String?
+  address          String?
+  city             String?
+  profession       String?
+  insurance        String    @default("Aucune") // CNSS | CNOPS | AMO | Privée | Aucune
+  insuranceNumber  String?
+  bloodGroup       String?
+  allergies        String?
+  chronicDiseases  String?
+  medicalHistory   String?
+  surgicalHistory  String?
+  familyHistory    String?
+  currentTreatment String?
+  notes            String?
+  archived         Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  appointments  Appointment[]
+  consultations Consultation[]
+  prescriptions Prescription[]
+  invoices      Invoice[]
+  reminders     Reminder[]
+
+  @@index([lastName, firstName])
+  @@index([phone])
+}
+
+/// Statuts : PLANIFIE | CONFIRME | ARRIVE | TERMINE | ANNULE | ABSENT
+model Appointment {
+  id             String    @id @default(cuid())
+  patientId      String
+  patient        Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  start          DateTime
+  end            DateTime
+  type           String    @default("Consultation") // Consultation | Contrôle | Urgence | Acte | Téléconsultation
+  status         String    @default("PLANIFIE")
+  reason         String?
+  notes          String?
+  reminderSent   Boolean   @default(false)
+  reminderSentAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  consultation Consultation?
+  reminders    Reminder[]
+
+  @@index([start])
+}
+
+model Consultation {
+  id            String       @id @default(cuid())
+  patientId     String
+  patient       Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointmentId String?      @unique
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  date          DateTime     @default(now())
+  reason        String?
+  symptoms      String?
+  examination   String?
+  weight        Float?
+  height        Float?
+  temperature   Float?
+  bpSystolic    Int?
+  bpDiastolic   Int?
+  pulse         Int?
+  glycemia      Float?
+  diagnosis     String?
+  treatment     String?
+  notes         String?
+  nextVisit     DateTime?
+  fee           Float        @default(0)
+  createdById   String?
+  createdBy     User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime     @default(now())
+
+  prescriptions Prescription[]
+  invoice       Invoice?
+
+  @@index([date])
+}
+
+model Prescription {
+  id             String        @id @default(cuid())
+  patientId      String
+  patient        Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  consultationId String?
+  consultation   Consultation? @relation(fields: [consultationId], references: [id], onDelete: SetNull)
+  date           DateTime      @default(now())
+  notes          String?
+  items          PrescriptionItem[]
+}
+
+model PrescriptionItem {
+  id             String       @id @default(cuid())
+  prescriptionId String
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  medication     String
+  dosage         String?
+  frequency      String?
+  duration       String?
+  instructions   String?
+}
+
+/// Statuts : IMPAYEE | PARTIELLE | PAYEE | ANNULEE
+model Invoice {
+  id             String        @id @default(cuid())
+  number         String        @unique
+  patientId      String
+  patient        Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  consultationId String?       @unique
+  consultation   Consultation? @relation(fields: [consultationId], references: [id], onDelete: SetNull)
+  date           DateTime      @default(now())
+  total          Float         @default(0)
+  paid           Float         @default(0)
+  status         String        @default("IMPAYEE")
+  notes          String?
+  items          InvoiceItem[]
+  payments       Payment[]
+
+  @@index([date])
+}
+
+model InvoiceItem {
+  id          String  @id @default(cuid())
+  invoiceId   String
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description String
+  quantity    Float   @default(1)
+  unitPrice   Float   @default(0)
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  invoiceId String
+  invoice   Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amount    Float
+  method    String   @default("Espèces") // Espèces | Carte | Chèque | Virement | Assurance
+  date      DateTime @default(now())
+  reference String?
+}
+
+model Product {
+  id          String    @id @default(cuid())
+  name        String
+  sku         String?   @unique
+  category    String    @default("Consommable") // Médicament | Consommable | Matériel | Vaccin | Autre
+  unit        String    @default("unité")
+  quantity    Float     @default(0)
+  minQuantity Float     @default(0)
+  unitCost    Float     @default(0)
+  supplier    String?
+  location    String?
+  expiryDate  DateTime?
+  lotNumber   String?
+  notes       String?
+  archived    Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  movements StockMovement[]
+}
+
+/// Types : ENTREE | SORTIE | AJUSTEMENT
+model StockMovement {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  type      String
+  quantity  Float
+  reason    String?
+  date      DateTime @default(now())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([date])
+}
+
+/// Canaux : WHATSAPP | SMS | EMAIL | APPEL | INTERNE — Statuts : A_FAIRE | ENVOYE | FAIT | ANNULE
+model Reminder {
+  id            String       @id @default(cuid())
+  patientId     String?
+  patient       Patient?     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointmentId String?
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  title         String
+  message       String?
+  dueDate       DateTime
+  channel       String       @default("INTERNE")
+  status        String       @default("A_FAIRE")
+  createdAt     DateTime     @default(now())
+  doneAt        DateTime?
+
+  @@index([dueDate])
+}
+
+/// Historisation de toutes les actions (qui, quoi, quand)
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userName  String?
+  action    String // CREATION | MODIFICATION | SUPPRESSION | CONNEXION | EXPORT | IMPORT | SAUVEGARDE | RESTAURATION
+  entity    String
+  entityId  String?
+  details   String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}
