@@ -11,3 +11,4 @@ backups/
 data/
 logs/
 prisma/.installe
+dist/
