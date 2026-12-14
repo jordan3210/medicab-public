@@ -14,6 +14,7 @@ export async function saveSettings(fd: FormData) {
     currency: str(fd, "currency") ?? "MAD", consultationFee: num(fd, "consultationFee") ?? 0,
     openingHour: int(fd, "openingHour") ?? 9, closingHour: int(fd, "closingHour") ?? 18, slotMinutes: int(fd, "slotMinutes") ?? 20,
     reminderTemplate: str(fd, "reminderTemplate") ?? "", reminderHoursBefore: int(fd, "reminderHoursBefore") ?? 24,
+    backupCopyDir: str(fd, "backupCopyDir") ?? "",
   };
   await db.settings.upsert({ where: { id: "default" }, update: data, create: { id: "default", ...data } });
   await audit("MODIFICATION", "Paramètres", "default", "Paramètres du cabinet mis à jour");

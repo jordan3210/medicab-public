@@ -44,6 +44,8 @@ model Settings {
   slotMinutes      Int    @default(20)
   reminderTemplate String @default("Bonjour {patient}, nous vous rappelons votre rendez-vous au {cabinet} le {date} à {heure}. Merci de nous prévenir en cas d'empêchement. Tél : {telephone}")
   reminderHoursBefore Int @default(24)
+  /// Dossier où copier aussi chaque sauvegarde (clé USB, OneDrive…). Vide = désactivé
+  backupCopyDir    String @default("")
 }
 
 model Patient {

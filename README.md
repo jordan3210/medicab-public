@@ -29,18 +29,18 @@ npm run setup      # crée la base et charge des données de démonstration
 npm run dev        # http://localhost:3000
 ```
 
-Ou double-cliquez sur **`demarrer.bat`** (installe, compile et lance en mode production).
+**Installation au cabinet (base vide, démarrage automatique, accès wifi)** : double-clic sur **`INSTALLER.bat`** — voir [GUIDE-INSTALLATION.md](GUIDE-INSTALLATION.md). Ensuite `demarrer.bat` / `arreter.bat`.
 
 **Comptes de démonstration :**
 - Administrateur : `admin@cabinet.ma` / `admin123`
 - Secrétaire : `secretariat@cabinet.ma` / `secret123`
 
-> ⚠️ Avant d'utiliser avec de vrais patients : changez les mots de passe (Paramètres → Utilisateurs), renseignez les informations du cabinet, puis videz les données de démo avec `npm run db:empty`.
+> ⚠️ Avant d'utiliser avec de vrais patients : changez les mots de passe (Paramètres → Utilisateurs), renseignez les informations du cabinet, puis videz les données de démo avec `$env:FORCE=1; npm run db:empty` (par sécurité, `db:empty` refuse d'effacer une base contenant des patients sans `FORCE=1`).
 
 ## Utilisation sur téléphone / tablette
 
 1. Lancez MediCab sur le PC du cabinet (`demarrer.bat`).
-2. Sur le téléphone, connecté au **même wifi**, ouvrez `http://<IP-du-PC>:3000` (l'IP s'affiche au démarrage, ex. `http://192.168.1.20:3000`).
+2. Sur le téléphone, connecté au **même wifi**, scannez le QR code de **Paramètres › Accès depuis un téléphone** (ou ouvrez `http://<IP-du-PC>:3000`).
 3. Menu du navigateur → **« Ajouter à l'écran d'accueil »** : MediCab s'installe comme une application.
 
 Pour un accès depuis l'extérieur du cabinet, hébergez-le sur un serveur (VPS) avec HTTPS — voir ci-dessous.

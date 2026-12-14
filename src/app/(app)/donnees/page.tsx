@@ -62,7 +62,7 @@ export default async function Donnees() {
       {admin && (
         <Section title="Sauvegarde & restauration" actions={<ShieldCheck size={18} className="text-emerald-600" />}>
           <div className="p-5 space-y-5">
-            <p className="text-sm text-slate-600">Une sauvegarde automatique est faite chaque jour sur le serveur (30 dernières conservées), ainsi qu&apos;avant chaque import ou restauration. Téléchargez régulièrement une copie sur une clé USB ou un cloud.</p>
+            <p className="text-sm text-slate-600">Une sauvegarde automatique est faite chaque jour sur le serveur (30 dernières conservées), ainsi qu&apos;avant chaque import ou restauration. Pour une copie automatique sur clé USB ou OneDrive, indiquez un dossier dans Paramètres › Copie des sauvegardes.</p>
             <div className="flex flex-wrap gap-2">
               <a href="/api/backup" className="btn-primary"><Download size={16} />Télécharger une sauvegarde complète</a>
               <form action={backupNow}><button className="btn-secondary"><Save size={16} />Sauvegarder sur le serveur</button></form>

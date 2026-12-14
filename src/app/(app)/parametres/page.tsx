@@ -3,12 +3,15 @@ import { requireUser, ROLES } from "@/lib/auth";
 import { PageHeader, Section, Field, Badge } from "@/components/ui";
 import SubmitButton from "@/components/SubmitButton";
 import { fmtDateTime } from "@/lib/utils";
+import { lastCopyStatus } from "@/lib/backups";
+import MobileAccess from "./MobileAccess";
 import { saveSettings, createUser, toggleUser, resetPassword } from "./actions";
 
 export default async function Parametres() {
   const me = await requireUser("admin");
   const s = await getSettings();
   const users = await db.user.findMany({ orderBy: { createdAt: "asc" } });
+  const copy = await lastCopyStatus();
   return (
     <div className="space-y-6 max-w-5xl">
       <PageHeader title="Paramètres" subtitle="Informations du cabinet, agenda, rappels et utilisateurs" />
@@ -42,8 +45,21 @@ export default async function Parametres() {
             </Field>
           </div>
         </Section>
+        <Section title="Copie des sauvegardes">
+          <div className="p-5 grid gap-2">
+            <Field label="Dossier de copie (clé USB, OneDrive…) — ex : E:\MediCab ou C:\Users\cabinet\OneDrive\MediCab">
+              <input name="backupCopyDir" defaultValue={s.backupCopyDir} placeholder="Laisser vide pour désactiver" className="input font-mono" />
+            </Field>
+            <p className="text-xs text-slate-500">Chaque sauvegarde (automatique chaque jour ou manuelle) est aussi copiée dans ce dossier, sur le PC du cabinet. Les 30 dernières sont conservées.</p>
+            {copy && (copy.ok
+              ? <p className="text-sm text-emerald-700">Dernière copie réussie le {fmtDateTime(new Date(copy.date))} dans {copy.dir}</p>
+              : <p className="text-sm text-red-600">Échec de la dernière copie ({fmtDateTime(new Date(copy.date))}) : {copy.error}. Vérifiez que la clé est branchée.</p>)}
+          </div>
+        </Section>
         <div className="flex justify-end"><SubmitButton>Enregistrer les paramètres</SubmitButton></div>
       </form>
+
+      <MobileAccess />
 
       <Section title="Utilisateurs">
         <div className="overflow-x-auto"><table className="table">
