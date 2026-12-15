@@ -51,13 +51,6 @@ export default function PatientForm({ action, p, showMedical = true }: { action:
           </div>
         </div>
       )}
-      {!showMedical && p && (
-        <>
-          {(["allergies", "chronicDiseases", "medicalHistory", "surgicalHistory", "familyHistory", "currentTreatment"] as const).map((k) => (
-            <input key={k} type="hidden" name={k} defaultValue={p[k] ?? ""} />
-          ))}
-        </>
-      )}
       <div className="card p-5">
         <Field label="Notes administratives"><textarea name="notes" rows={2} defaultValue={p?.notes ?? ""} className="input" /></Field>
       </div>

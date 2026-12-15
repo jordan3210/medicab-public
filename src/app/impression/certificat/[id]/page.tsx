@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/auth";
 import { db, getSettings } from "@/lib/db";
 import { fmtDate, fullName } from "@/lib/utils";
 import { Sheet } from "../../Letterhead";
 
 export default async function PrintCertificate({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ jours?: string; type?: string }> }) {
+  await requireUser("medical"); // document médical : jamais pour le rôle Secrétaire
   const { id } = await params;
   const sp = await searchParams;
   const s = await getSettings();
@@ -23,7 +25,7 @@ export default async function PrintCertificate({ params, searchParams }: { param
         <button className="btn-secondary">Mettre à jour</button>
       </form>
       <Sheet s={s}>
-        <p className="text-right text-slate-600 mb-12">{s.city}, le {fmtDate(new Date(), "d MMMM yyyy")}</p>
+        <p className="text-right text-slate-600 mb-12">{s.city ? `${s.city}, le ` : "Le "}{fmtDate(new Date(), "d MMMM yyyy")}</p>
         <h1 className="text-center text-2xl font-semibold tracking-[0.2em] text-brand-800 mb-12">CERTIFICAT MÉDICAL</h1>
         <div className="space-y-5 text-[15px] leading-8">
           <p>Je soussigné(e), <b>{s.doctorName}</b>, {s.specialty.toLowerCase()}, certifie avoir examiné ce jour {fmtDate(c.date, "d MMMM yyyy")} :</p>

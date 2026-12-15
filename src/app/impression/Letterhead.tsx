@@ -14,7 +14,7 @@ export function Sheet({ children, s, footer }: { children: React.ReactNode; s: S
           </div>
           <div className="text-right text-slate-600 text-xs leading-5">
             <p className="font-semibold text-slate-800 text-sm">{s.cabinetName}</p>
-            <p>{s.address}</p><p>{s.city}</p><p>Tél : {s.phone}</p>{s.email && <p>{s.email}</p>}
+            {s.address && <p>{s.address}</p>}{s.city && <p>{s.city}</p>}{s.phone && <p>Tél : {s.phone}</p>}{s.email && <p>{s.email}</p>}
           </div>
         </header>
         <main className="flex-1 pt-6">{children}</main>

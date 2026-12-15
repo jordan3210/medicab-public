@@ -25,6 +25,8 @@ export const PATIENT_COLS: Col[] = [
   { header: "Antécédents chirurgicaux", get: (r) => r.surgicalHistory, width: 25 }, { header: "Antécédents familiaux", get: (r) => r.familyHistory, width: 25 },
   { header: "Traitement en cours", get: (r) => r.currentTreatment, width: 25 }, { header: "Notes", get: (r) => r.notes, width: 25 }, { header: "Créé le", get: (r) => d(r.createdAt) },
 ];
+/** Colonnes médicales : jamais exportées pour le rôle Secrétaire */
+export const MEDICAL_PATIENT_HEADERS = new Set(["Groupe sanguin", "Allergies", "Maladies chroniques", "Antécédents médicaux", "Antécédents chirurgicaux", "Antécédents familiaux", "Traitement en cours"]);
 export const PRODUCT_COLS: Col[] = [
   { header: "Désignation", get: (r) => r.name, width: 30 }, { header: "Référence", get: (r) => r.sku }, { header: "Catégorie", get: (r) => r.category },
   { header: "Unité", get: (r) => r.unit }, { header: "Quantité", get: (r) => r.quantity }, { header: "Seuil", get: (r) => r.minQuantity },

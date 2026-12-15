@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/auth";
 import { db, getSettings } from "@/lib/db";
 import { age, fmtDate, fullName } from "@/lib/utils";
 import { Sheet } from "../../Letterhead";
 
 export default async function PrintRx({ params }: { params: Promise<{ id: string }> }) {
+  await requireUser("medical"); // document médical : jamais pour le rôle Secrétaire
   const { id } = await params;
   const s = await getSettings();
   const rx = await db.prescription.findUnique({ where: { id }, include: { items: true, patient: true } });
@@ -16,7 +18,7 @@ export default async function PrintRx({ params }: { params: Promise<{ id: string
           <p className="font-semibold text-base">{fullName(rx.patient)}</p>
           {rx.patient.birthDate && <p className="text-slate-600">{age(rx.patient.birthDate)} ans</p>}
         </div>
-        <p className="text-slate-600">{s.city}, le {fmtDate(rx.date, "d MMMM yyyy")}</p>
+        <p className="text-slate-600">{s.city ? `${s.city}, le ` : "Le "}{fmtDate(rx.date, "d MMMM yyyy")}</p>
       </div>
       <h1 className="text-center text-2xl font-semibold tracking-[0.3em] text-brand-800 mb-8">ORDONNANCE</h1>
       <ol className="space-y-5">
