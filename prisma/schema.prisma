@@ -2,7 +2,9 @@
 // SQLite par défaut (fichier local). Pour PostgreSQL : changez provider et DATABASE_URL.
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // "rhel-openssl-3.0.x" : moteur pour les fonctions Netlify (AWS Lambda)
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {

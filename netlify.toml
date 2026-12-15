@@ -1,0 +1,9 @@
+# Service web MediCab sur Netlify (gratuit, sans carte) + Neon PostgreSQL.
+# Variables à définir dans Netlify : DATABASE_URL (Neon), AUTH_SECRET.
+[build]
+  command = "npm run build:web"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
