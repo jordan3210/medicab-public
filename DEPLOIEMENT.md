@@ -5,6 +5,8 @@
 - Base : Neon, projet `medicab` (Francfort), connexion directe. Variables Netlify : `DATABASE_URL`, `AUTH_SECRET`, `PUBLIC_URL`, `APP_TZ` (les fonctions Netlify refusent `TZ`, l'heure du Maroc est fixée dans `src/lib/db.ts`).
 - Visibilité du projet Netlify : **Public** (MediCab a sa propre connexion). Au premier accès, l'écran « Créez votre compte » crée l'administrateur.
 - Mettre à jour : depuis un clone propre du dépôt (pas le dossier de travail : `build:web` bascule `schema.prisma` en PostgreSQL), `npx netlify link` puis `npx netlify deploy --build --prod`.
+- Tester sans toucher au vrai cabinet : `npx netlify deploy --build --context deploy-preview --alias test` publie sur `https://test--medicab-cabinet.netlify.app`, reliée à la branche Neon `test` (variables `DATABASE_URL` et `MEDICAB_ENV=test` du contexte deploy-preview). `/api/sante` indique `env` : `prod` ou `test`. La branche Neon `test` s'efface seule après 1 jour : en recréer une avant un nouvel essai.
+- Fonctions Netlify aux États-Unis (région non modifiable en gratuit), base à Francfort : ~0,7 à 1,4 s par page. Toujours écrire par lots (`createMany`) plutôt qu'en boucle.
 - Pourquoi pas Render : Render exige une carte bancaire (vérification), même pour l'offre gratuite. La procédure Render ci-dessous reste valable si une carte est ajoutée.
 - Dépôts : `jordan3210/medicab` (privé, référence) et `jordan3210/medicab-public` (copie publique).
 
