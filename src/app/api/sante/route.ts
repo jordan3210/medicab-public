@@ -10,7 +10,7 @@ export async function GET() {
     base = true;
   } catch {}
   return Response.json(
-    { ok: base, app: "MediCab", env: process.env.MEDICAB_ENV ?? null, heure: new Date().toISOString(), heureLocale: new Date().toLocaleString("fr-FR") },
+    { ok: base, app: "MediCab", env: process.env.MEDICAB_ENV ?? null, heure: new Date().toISOString(), heureLocale: new Date().toLocaleString("fr-FR"), fuseau: Intl.DateTimeFormat().resolvedOptions().timeZone },
     { status: base ? 200 : 503 },
   );
 }
