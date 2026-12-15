@@ -41,7 +41,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
       </div>
       <div className="grid lg:grid-cols-5 gap-6">
         <div className="lg:col-span-3">
-          <AppointmentForm action={updateAppointment.bind(null, a.id)} isEdit patient={a.patient} start={inputDateTime(a.start)} duration={duration}
+          <AppointmentForm action={updateAppointment.bind(null, a.id)} isEdit patient={{ id: a.patient.id, firstName: a.patient.firstName, lastName: a.patient.lastName, fileNumber: a.patient.fileNumber, phone: a.patient.phone }} start={inputDateTime(a.start)} duration={duration}
             type={a.type} reason={a.reason} notes={a.notes} status={a.status} cancelHref="/agenda" />
         </div>
         <div className="lg:col-span-2 space-y-6">
