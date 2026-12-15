@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CheckCircle2, Circle, Compass, ArrowRight } from "lucide-react";
-import { db, getSettings } from "@/lib/db";
+import { db, getSettings, IS_WEB } from "@/lib/db";
 import { finishTour } from "@/app/bienvenue/actions";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +30,9 @@ export default async function Tour() {
       { href: "/parametres", title: "Compléter l'en-tête des ordonnances", text: "Adresse, téléphone et INPE apparaissent sur les ordonnances et factures.", done: !!(s.address && s.inpe) },
       { href: "/patients/nouveau", title: "Ajouter votre premier patient", text: "Ou importez votre liste existante depuis Excel (menu Import / Export).", done: patients > 0 },
       { href: "/agenda/nouveau", title: "Prendre un premier rendez-vous", text: "Les rappels WhatsApp se préparent ensuite automatiquement.", done: appts > 0 },
-      { href: "/parametres", title: "Protéger vos données", text: "Indiquez une clé USB ou OneDrive dans « Copie des sauvegardes ».", done: !!s.backupCopyDir },
+      IS_WEB
+        ? { href: "/parametres", title: "MediCab sur votre téléphone", text: "Scannez le QR code de Paramètres, puis « Ajouter à l'écran d'accueil »." }
+        : { href: "/parametres", title: "Protéger vos données", text: "Indiquez une clé USB ou OneDrive dans « Copie des sauvegardes ».", done: !!s.backupCopyDir },
       { href: "/parametres", title: "Créer le compte de la secrétaire", text: "Elle gère l'agenda et l'accueil, sans accès aux données médicales.", done: users > 1 },
     ];
   }
@@ -38,17 +40,17 @@ export default async function Tour() {
 
   return (
     <div className="card overflow-hidden border-brand-200">
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-brand-700 to-brand-500 px-5 py-4 text-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-brand-600 px-5 py-4 text-white">
         <div className="flex items-center gap-3">
           <Compass size={22} />
           <div>
             <h2 className="font-semibold">{title}</h2>
-            <p className="text-sm text-brand-100">{intro}</p>
+            <p className="text-[0.92rem] text-white/80">{intro}</p>
           </div>
         </div>
         <form action={finishTour}><button className="btn btn-sm bg-white/15 text-white hover:bg-white/25">{s.demoMode ? "Terminer la visite" : "Masquer"}</button></form>
       </div>
-      <ol className="grid gap-px bg-slate-100 sm:grid-cols-2 lg:grid-cols-5">
+      <ol className="grid gap-px bg-slate-100 sm:grid-cols-2 xl:grid-cols-5">
         {steps.map((st, i) => (
           <li key={st.title} className="bg-white">
             <Link href={st.href} className="group flex h-full flex-col gap-2 p-4 hover:bg-brand-50">

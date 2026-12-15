@@ -1,11 +1,22 @@
 import { redirect } from "next/navigation";
-import { Sparkles, Stethoscope, CalendarDays, Users, FileText, MessageCircle, Smartphone, ShieldCheck, ArrowRight } from "lucide-react";
+import { Users, CalendarDays, FileText, MessageCircle, Smartphone, ShieldCheck } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db, getSettings } from "@/lib/db";
 import SubmitButton from "@/components/SubmitButton";
+import Logo from "@/components/Logo";
+import Zellige from "@/components/Zellige";
 import { startDemo, startReal } from "./actions";
 
 export const dynamic = "force-dynamic";
+
+const FEATURES = [
+  { icon: Users, label: "Dossiers patients" },
+  { icon: CalendarDays, label: "Agenda" },
+  { icon: FileText, label: "Ordonnances à imprimer" },
+  { icon: MessageCircle, label: "Rappels WhatsApp" },
+  { icon: Smartphone, label: "Sur votre téléphone" },
+  { icon: ShieldCheck, label: "Sauvegardes automatiques" },
+];
 
 export default async function Bienvenue() {
   const user = await requireUser();
@@ -15,52 +26,58 @@ export default async function Bienvenue() {
   const prenom = s.doctorName.replace(/^Dr\.?\s*/i, "").trim() || user.name;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-brand-900 via-brand-700 to-brand-500 text-white">
-      <div className="mx-auto max-w-5xl px-6 py-12 sm:py-20">
-        <div className="flex items-center gap-3 text-brand-100">
-          <div className="grid size-11 place-items-center rounded-2xl bg-white/15 backdrop-blur"><Stethoscope size={22} /></div>
-          <span className="text-lg font-semibold tracking-tight">MediCab</span>
+    <div className="relative min-h-screen overflow-hidden bg-nuit text-white">
+      <Zellige className="absolute inset-0 [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)]" opacity={0.1} size={72} />
+      <div className="absolute -left-40 top-1/3 size-[36rem] rounded-full bg-brand-600/30 blur-3xl" aria-hidden="true" />
+
+      <div className="relative mx-auto max-w-5xl px-6 py-10 sm:py-16">
+        <div className="flex items-center gap-3">
+          <Logo size={44} />
+          <span className="font-display text-xl font-semibold">MediCab</span>
         </div>
 
-        <h1 className="mt-10 text-4xl sm:text-5xl font-semibold tracking-tight">Bienvenue, Dr. {prenom}</h1>
-        <p className="mt-4 max-w-2xl text-lg text-brand-100">
-          Votre cabinet est installé. Tout ce dont vous avez besoin au quotidien est réuni ici : vos patients, votre agenda,
-          vos consultations et ordonnances, la facturation, le stock et les rappels WhatsApp.
+        <h1 className="mt-14 max-w-3xl text-[2.6rem] sm:text-[3.6rem] font-semibold leading-[1.02]">Bienvenue, Dr. {prenom}.</h1>
+        <p className="mt-5 max-w-2xl text-[1.15rem] leading-relaxed text-white/75">
+          Votre cabinet est prêt. Patients, agenda, consultations, ordonnances, factures, stock et rappels :
+          tout se trouve ici, sur l&apos;ordinateur comme sur le téléphone.
         </p>
 
-        <div className="mt-8 flex flex-wrap gap-3 text-sm">
-          {[[Users, "Dossiers patients"], [CalendarDays, "Agenda"], [FileText, "Ordonnances imprimables"], [MessageCircle, "Rappels WhatsApp"], [Smartphone, "Sur votre téléphone"], [ShieldCheck, "Sauvegardes automatiques"]].map(([Icon, label]) => {
-            const I = Icon as typeof Users;
-            return <span key={label as string} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 backdrop-blur"><I size={15} />{label as string}</span>;
-          })}
-        </div>
+        <ul className="mt-8 flex flex-wrap gap-2.5">
+          {FEATURES.map(({ icon: Icon, label }) => (
+            <li key={label} className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/6 px-3.5 py-1.5 text-[0.92rem] text-white/85">
+              <Icon size={16} className="text-[#f2c14e]" />{label}
+            </li>
+          ))}
+        </ul>
 
-        <h2 className="mt-14 text-xl font-semibold">Comment voulez-vous commencer ?</h2>
-        <div className="mt-5 grid gap-5 md:grid-cols-2">
-          <form action={startDemo} className="group rounded-3xl bg-white p-7 text-slate-800 shadow-2xl shadow-black/30 ring-4 ring-amber-300/70">
-            <div className="flex items-center gap-2 text-sm font-semibold text-amber-600"><Sparkles size={16} />Recommandé pour découvrir</div>
-            <h3 className="mt-3 text-2xl font-semibold">Explorer un cabinet fictif</h3>
-            <p className="mt-2 text-slate-600">
-              MediCab se remplit avec 40 patients imaginaires, six mois de consultations et un agenda chargé :
-              vous voyez tout de suite à quoi ressemble une vraie journée.
+        <h2 className="mt-16 text-[1.4rem] font-semibold">Par où voulez-vous commencer ?</h2>
+        <div className="mt-6 grid gap-5 md:grid-cols-[1.15fr_1fr]">
+          <form action={startDemo} className="flex flex-col rounded-[1.75rem] bg-white p-8 text-encre shadow-[0_30px_80px_-30px_rgba(0,0,0,0.6)]">
+            <span className="self-start rounded-full bg-[#fbefd5] px-3 py-1 text-[0.85rem] font-semibold text-[#6b4a08]">Conseillé pour une première visite</span>
+            <h3 className="mt-5 text-[1.7rem] font-semibold leading-tight">Explorer un cabinet fictif</h3>
+            <p className="mt-3 text-[1.02rem] leading-relaxed text-slate-600">
+              40 patients imaginaires, six mois de consultations et un agenda bien rempli : vous voyez tout de suite à quoi ressemble une journée avec MediCab.
             </p>
-            <p className="mt-3 text-sm text-slate-500">Quand vous êtes prête, un bouton efface tout en un clic pour commencer avec vos vrais patients.</p>
-            {hasPatients ? (
-              <p className="mt-6 text-sm text-amber-700">Indisponible : la base contient déjà des patients.</p>
-            ) : (
-              <SubmitButton className="btn-primary mt-6 w-full py-3 text-base" pendingText="Préparation du cabinet… (quelques secondes)">
-                Découvrir MediCab <ArrowRight size={18} />
-              </SubmitButton>
-            )}
+            <p className="mt-3 text-[0.92rem] text-slate-500">Quand vous êtes prête, un bouton efface tout pour accueillir vos vrais patients.</p>
+            <div className="mt-auto pt-7">
+              {hasPatients ? (
+                <p className="text-[0.95rem] font-semibold text-[#8a5a00]">Indisponible : le cabinet contient déjà des patients.</p>
+              ) : (
+                <SubmitButton className="btn-primary w-full min-h-13 text-[1.05rem]" pendingText="Préparation du cabinet, quelques secondes…">
+                  Découvrir MediCab
+                </SubmitButton>
+              )}
+            </div>
           </form>
 
-          <form action={startReal} className="rounded-3xl bg-white/10 p-7 ring-1 ring-white/25 backdrop-blur">
-            <div className="text-sm font-semibold text-brand-100">Je connais déjà</div>
-            <h3 className="mt-3 text-2xl font-semibold">Commencer avec mon cabinet</h3>
-            <p className="mt-2 text-brand-100">Un cabinet vide, prêt à recevoir vos premiers patients et rendez-vous.</p>
-            <SubmitButton className="btn mt-6 w-full bg-white/15 py-3 text-base text-white hover:bg-white/25" pendingText="Un instant…">
-              Commencer <ArrowRight size={18} />
-            </SubmitButton>
+          <form action={startReal} className="flex flex-col rounded-[1.75rem] border border-white/15 bg-white/6 p-8 backdrop-blur">
+            <h3 className="text-[1.7rem] font-semibold leading-tight">Commencer avec mon cabinet</h3>
+            <p className="mt-3 text-[1.02rem] leading-relaxed text-white/75">Un cabinet vide, prêt pour vos premiers patients. Une courte liste vous guide pour les réglages.</p>
+            <div className="mt-auto pt-7">
+              <SubmitButton className="btn w-full min-h-13 border border-white/25 bg-transparent text-[1.05rem] text-white hover:bg-white/10" pendingText="Un instant…">
+                Commencer avec mon cabinet
+              </SubmitButton>
+            </div>
           </form>
         </div>
       </div>

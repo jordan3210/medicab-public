@@ -13,7 +13,12 @@ Next.js 15 App Router + Server Actions, React 19, TypeScript strict, Prisma 6 (S
 - Next 15 : `params` et `searchParams` sont des Promises (`await params`).
 - Tailwind 4 : les classes maison (`card`, `btn-primary`, `input`…) sont déclarées avec `@utility` dans `src/app/globals.css`.
 - Les données médicales (antécédents, consultations, ordonnances) ne doivent jamais être visibles par le rôle `SECRETAIRE`.
-- Nouveau modèle Prisma → l'ajouter aussi à `BACKUP_TABLES` dans `src/lib/exporter.ts` (ordre des dépendances).
+- Nouveau modèle Prisma → l'ajouter aussi à `BACKUP_TABLES` dans `src/lib/exporter.ts` (ordre des dépendances). Exception : `Backup` (les sauvegardes elles-mêmes).
+- Deux modes : **web** (Render + Neon PostgreSQL, `IS_WEB` dans `src/lib/db.ts`) et **PC du cabinet** (SQLite). `schema.prisma` reste en SQLite ; `npm run build:web` le bascule en PostgreSQL sur l'hébergeur. Recherches texte : utiliser `like()` de `src/lib/db.ts` (insensible à la casse dans les deux modes).
+- Identité visuelle « Majorelle » : jetons dans `src/app/globals.css` (brand = bleu Majorelle, nuit, porcelaine ; emerald/amber/rose réaccordés en menthe/safran/grenade). Titres en `font-display` (Bricolage Grotesque), texte en Atkinson Hyperlegible Next. Motif `Zellige` à utiliser avec parcimonie.
+
+## Mise en ligne
+Voir `DEPLOIEMENT.md` (Render + Neon, gratuit) et `render.yaml`.
 
 ## Vérifier
 `npx tsc --noEmit` puis `npx next build`. Base de démo : `npm run db:reset` (admin@cabinet.ma / admin123).

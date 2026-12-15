@@ -11,7 +11,9 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
     "setup": "prisma generate && prisma db push && tsx prisma/seed.ts",
-    "db:empty": "tsx prisma/empty.ts"
+    "db:empty": "tsx prisma/empty.ts",
+    "build:web": "node scripts/use-postgres.mjs && prisma generate && prisma db push --skip-generate && next build",
+    "start:web": "next start -H 0.0.0.0"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

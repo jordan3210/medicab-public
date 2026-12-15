@@ -24,14 +24,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-screen">
       <Sidebar user={user} cabinet={settings.cabinetName} badges={{ "/rappels": reminders, "/stock": lowStock }} logout={logout} />
-      <main className="lg:pl-64">
+      <main className="pb-24 lg:pb-0 lg:pl-68">
         {settings.demoMode && (
-          <div className="no-print flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-100 px-4 py-2 text-sm text-amber-900">
+          <div className="no-print flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-[#fbefd5] px-4 py-2.5 text-[0.92rem] text-[#6b4a08]">
             <Sparkles size={15} /><span><strong>Mode découverte</strong> : les patients et rendez-vous sont fictifs, essayez tout librement.</span>
             {user.role === "ADMIN" && <Link href="/bienvenue/commencer" className="font-semibold underline underline-offset-2">Tout effacer et commencer pour de vrai</Link>}
           </div>
         )}
-        <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">{children}</div>
+        <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-10">{children}</div>
       </main>
     </div>
   );

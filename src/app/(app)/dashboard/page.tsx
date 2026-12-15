@@ -1,140 +1,241 @@
 import Link from "next/link";
-import { CalendarDays, Users, Wallet, AlertTriangle, Bell, Stethoscope, Clock, PackageX } from "lucide-react";
+import { CalendarDays, Users, Bell, Stethoscope, PackageX, Clock, UserCheck, FolderOpen, Search, MessageCircle, Cake, UserPlus, Armchair } from "lucide-react";
 import { db, getSettings } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
-import { PageHeader, StatCard, Section, Badge, Empty } from "@/components/ui";
-import { RevenueChart, VisitsChart, DonutChart } from "@/components/Charts";
-import { APPT_STATUS, fmtDate, fmtMoney, fullName } from "@/lib/utils";
-import { format, startOfMonth, subMonths, startOfDay, endOfDay, subDays, addDays } from "date-fns";
+import { requireUser, can } from "@/lib/auth";
+import { PageHeader, Section, Badge, Empty } from "@/components/ui";
+import { APPT_STATUS, age, cn, fmtDate, fullName } from "@/lib/utils";
+import { format, startOfDay, endOfDay, addDays, differenceInMinutes } from "date-fns";
 import { fr } from "date-fns/locale";
+import { setAppointmentStatus } from "../agenda/actions";
 import Tour from "./Tour";
 
+/** Tableau de bord centré sur la journée : qui arrive, qui attend, qui est vu, et ce qu'il reste à organiser. */
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ refus?: string; nouveau?: string }> }) {
   const sp = await searchParams;
   const user = await requireUser();
+  const medical = can(user.role, "medical");
   const s = await getSettings();
   const now = new Date();
   const dayStart = startOfDay(now), dayEnd = endOfDay(now);
-  const monthStart = startOfMonth(now);
-  const yearAgo = startOfMonth(subMonths(now, 11));
+  const tomorrow = addDays(dayStart, 1);
 
-  const [todayAppts, patientCount, newPatients, monthInvoices, unpaid, products, remindersDue, invoices12, consult30, byInsurance, consultMonth] = await Promise.all([
+  const [todayAppts, tomorrowAppts, remindersDue, products, recent, birthdays] = await Promise.all([
     db.appointment.findMany({ where: { start: { gte: dayStart, lte: dayEnd } }, include: { patient: true }, orderBy: { start: "asc" } }),
-    db.patient.count({ where: { archived: false } }),
-    db.patient.count({ where: { createdAt: { gte: monthStart } } }),
-    db.invoice.aggregate({ where: { date: { gte: monthStart }, status: { not: "ANNULEE" } }, _sum: { total: true, paid: true } }),
-    db.invoice.findMany({ where: { status: { in: ["IMPAYEE", "PARTIELLE"] } }, select: { total: true, paid: true } }),
-    db.product.findMany({ where: { archived: false } }),
-    db.reminder.findMany({ where: { status: "A_FAIRE", dueDate: { lte: dayEnd } }, include: { patient: true }, orderBy: { dueDate: "asc" }, take: 6 }),
-    db.invoice.findMany({ where: { date: { gte: yearAgo }, status: { not: "ANNULEE" } }, select: { date: true, total: true, paid: true } }),
-    db.consultation.findMany({ where: { date: { gte: startOfDay(subDays(now, 29)) } }, select: { date: true } }),
-    db.patient.groupBy({ by: ["insurance"], _count: true, where: { archived: false } }),
-    db.consultation.count({ where: { date: { gte: monthStart } } }),
+    db.appointment.findMany({ where: { start: { gte: tomorrow, lte: endOfDay(tomorrow) }, status: { in: ["PLANIFIE", "CONFIRME"] } }, select: { id: true, reminderSent: true } }),
+    db.reminder.findMany({ where: { status: "A_FAIRE", dueDate: { lte: dayEnd } }, include: { patient: true }, orderBy: { dueDate: "asc" }, take: 5 }),
+    db.product.findMany({ where: { archived: false }, select: { id: true, name: true, quantity: true, minQuantity: true } }),
+    medical
+      ? db.consultation.findMany({ orderBy: { date: "desc" }, take: 5, include: { patient: true } })
+      : Promise.resolve([]),
+    db.patient.findMany({ where: { archived: false, birthDate: { not: null } }, select: { id: true, firstName: true, lastName: true, birthDate: true } }),
   ]);
 
-  const unpaidTotal = unpaid.reduce((a, i) => a + (i.total - i.paid), 0);
+  const active = todayAppts.filter((a) => a.status !== "ANNULE");
+  const byStatus = (st: string[]) => active.filter((a) => st.includes(a.status));
+  const upcoming = byStatus(["PLANIFIE", "CONFIRME"]);
+  const waiting = byStatus(["ARRIVE"]);
+  const done = byStatus(["TERMINE"]);
+  const absent = byStatus(["ABSENT"]);
+  const next = waiting[0] ?? upcoming.find((a) => a.end >= now) ?? upcoming[0];
+  const toRemind = tomorrowAppts.filter((a) => !a.reminderSent).length;
   const lowStock = products.filter((p) => p.quantity <= p.minQuantity);
-  const expiring = products.filter((p) => p.expiryDate && p.expiryDate <= addDays(now, 60));
+  const todayMD = format(now, "MM-dd");
+  const bdays = birthdays.filter((p) => p.birthDate && format(p.birthDate, "MM-dd") === todayMD);
+  const nowIndex = active.findIndex((a) => a.start > now);
 
-  const months = Array.from({ length: 12 }, (_, i) => subMonths(now, 11 - i));
-  const revenue = months.map((m) => {
-    const key = format(m, "yyyy-MM");
-    const rows = invoices12.filter((i) => format(i.date, "yyyy-MM") === key);
-    return { month: format(m, "MMM", { locale: fr }), revenue: rows.reduce((a, r) => a + r.total, 0), paid: rows.reduce((a, r) => a + r.paid, 0) };
-  });
-  const visits = Array.from({ length: 30 }, (_, i) => {
-    const d = subDays(now, 29 - i);
-    const k = format(d, "yyyy-MM-dd");
-    return { label: format(d, "dd/MM"), value: consult30.filter((c) => format(c.date, "yyyy-MM-dd") === k).length };
-  });
-  const insurance = byInsurance.map((g) => ({ name: g.insurance, value: g._count }));
-  const waiting = todayAppts.filter((a) => a.status === "ARRIVE").length;
+  const steps = [
+    { label: "À venir", n: upcoming.length, cls: "bg-brand-500", text: "text-brand-700" },
+    { label: "En salle d'attente", n: waiting.length, cls: "bg-amber-500", text: "text-amber-700" },
+    { label: "Terminés", n: done.length, cls: "bg-emerald-500", text: "text-emerald-700" },
+    { label: "Absents", n: absent.length, cls: "bg-slate-300", text: "text-slate-500" },
+  ];
+  const total = Math.max(1, active.length);
 
   return (
     <div className="space-y-6">
-      {sp.refus && <div className="card p-4 border-rose-200 bg-rose-50 text-rose-700 text-sm">Accès refusé : votre rôle ne permet pas d&apos;ouvrir cette page.</div>}
-      {sp.nouveau && <div className="card p-4 border-emerald-200 bg-emerald-50 text-emerald-800 text-sm">Les données de découverte ont été effacées (une sauvegarde a été faite avant). Votre cabinet est prêt : bienvenue !</div>}
+      {sp.refus && <div className="card p-4 border-rose-200 bg-rose-50 text-rose-700">Accès refusé : votre rôle ne permet pas d&apos;ouvrir cette page.</div>}
+      {sp.nouveau && <div className="card p-4 border-emerald-200 bg-emerald-50 text-emerald-800">Les données de découverte ont été effacées (une sauvegarde a été faite avant). Votre cabinet est prêt : bienvenue !</div>}
+
       <PageHeader
         title={`Bonjour, ${user.name}`}
-        subtitle={format(now, "EEEE d MMMM yyyy", { locale: fr })}
+        subtitle={format(now, "EEEE d MMMM", { locale: fr })}
         actions={<>
-          <Link href="/agenda/nouveau" className="btn-secondary"><CalendarDays size={16} />Nouveau RDV</Link>
-          <Link href="/patients/nouveau" className="btn-primary"><Users size={16} />Nouveau patient</Link>
+          <Link href="/patients/nouveau" className="btn-secondary"><UserPlus size={17} />Nouveau patient</Link>
+          <Link href="/agenda/nouveau" className="btn-primary"><CalendarDays size={17} />Nouveau rendez-vous</Link>
         </>}
       />
 
+      <form action="/patients" className="relative">
+        <Search size={19} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input name="q" className="input min-h-13 pl-12 text-base" placeholder="Retrouver un patient : nom, téléphone ou n° de dossier" aria-label="Rechercher un patient" />
+      </form>
+
       <Tour />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="RDV aujourd'hui" value={todayAppts.length} hint={`${waiting} en salle d'attente`} icon={CalendarDays} href="/agenda" />
-        <StatCard label="Patients actifs" value={patientCount} hint={`+${newPatients} ce mois`} icon={Users} tone="sky" href="/patients" />
-        <StatCard label="Encaissé ce mois" value={fmtMoney(monthInvoices._sum.paid ?? 0, s.currency)} hint={`${consultMonth} consultations`} icon={Wallet} tone="violet" href="/facturation" />
-        <StatCard label="Impayés" value={fmtMoney(unpaidTotal, s.currency)} hint={`${unpaid.length} factures`} icon={AlertTriangle} tone="rose" href="/facturation?statut=IMPAYEE" />
+      {/* La journée en un coup d'œil */}
+      <div className="card p-5 sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-[1.25rem] font-semibold">Ma journée</h2>
+          <p className="text-slate-500">{active.length === 0 ? "Aucun rendez-vous" : `${active.length} rendez-vous`}</p>
+        </div>
+        <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+          {steps.map((st) => st.n > 0 && <div key={st.label} className={st.cls} style={{ width: `${(st.n / total) * 100}%` }} />)}
+        </div>
+        <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {steps.map((st) => (
+            <div key={st.label}>
+              <dt className="flex items-center gap-2 text-[0.9rem] text-slate-600"><span className={cn("size-2.5 rounded-full", st.cls)} />{st.label}</dt>
+              <dd className={cn("mt-1 font-display text-[1.9rem] font-semibold leading-none tabular", st.n ? st.text : "text-slate-300")}>{st.n}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-6">
-        <Section title="Agenda du jour" className="lg:col-span-2" actions={<Link href="/agenda" className="btn-ghost btn-sm">Voir l&apos;agenda</Link>}>
-          {todayAppts.length === 0 ? <Empty icon={CalendarDays} title="Aucun rendez-vous aujourd'hui" /> : (
-            <ul className="divide-y divide-slate-100">
-              {todayAppts.map((a) => (
-                <li key={a.id} className="flex items-center gap-4 px-5 py-3">
-                  <div className="w-14 text-sm font-semibold text-brand-700 flex items-center gap-1"><Clock size={13} />{format(a.start, "HH:mm")}</div>
-                  <div className="flex-1 min-w-0">
-                    <Link href={`/patients/${a.patientId}`} className="font-medium hover:text-brand-700">{fullName(a.patient)}</Link>
-                    <p className="text-xs text-slate-500 truncate">{a.type}{a.reason ? ` · ${a.reason}` : ""}</p>
-                  </div>
-                  <Badge cls={APPT_STATUS[a.status]?.cls}>{APPT_STATUS[a.status]?.label}</Badge>
-                  {["ADMIN", "MEDECIN"].includes(user.role) && !["TERMINE", "ANNULE", "ABSENT"].includes(a.status) && (
-                    <Link href={`/consultations/nouvelle?patientId=${a.patientId}&appointmentId=${a.id}`} className="btn-secondary btn-sm hidden sm:inline-flex"><Stethoscope size={14} />Consulter</Link>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
-
+      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <div className="space-y-6">
-          <Section title="Rappels du jour" actions={<Link href="/rappels" className="btn-ghost btn-sm">Tout voir</Link>}>
-            {remindersDue.length === 0 ? <p className="px-5 py-6 text-sm text-slate-500">Rien à faire pour l&apos;instant ✓</p> : (
-              <ul className="divide-y divide-slate-100">
-                {remindersDue.map((r) => (
-                  <li key={r.id} className="px-5 py-3 flex gap-3 items-start">
-                    <Bell size={15} className="mt-0.5 text-amber-600 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium">{r.title}</p>
-                      <p className="text-xs text-slate-500">{fmtDate(r.dueDate)}{r.patient ? ` · ${fullName(r.patient)}` : ""}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
-          <Section title="Alertes stock" actions={<Link href="/stock" className="btn-ghost btn-sm">Stock</Link>}>
-            {lowStock.length + expiring.length === 0 ? <p className="px-5 py-6 text-sm text-slate-500">Stock en ordre ✓</p> : (
-              <ul className="divide-y divide-slate-100">
-                {lowStock.map((p) => (
-                  <li key={"l" + p.id} className="px-5 py-2.5 flex items-center gap-3 text-sm">
-                    <PackageX size={15} className="text-rose-600" /><span className="flex-1 truncate">{p.name}</span>
-                    <Badge cls="bg-rose-100 text-rose-700">{p.quantity} / min {p.minQuantity}</Badge>
-                  </li>
-                ))}
-                {expiring.map((p) => (
-                  <li key={"e" + p.id} className="px-5 py-2.5 flex items-center gap-3 text-sm">
-                    <Clock size={15} className="text-amber-600" /><span className="flex-1 truncate">{p.name}</span>
-                    <Badge cls="bg-amber-100 text-amber-800">exp. {fmtDate(p.expiryDate)}</Badge>
-                  </li>
-                ))}
-              </ul>
+          {/* Patient suivant */}
+          {next && (
+            <div className="card overflow-hidden border-brand-200">
+              <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
+                <div className="grid size-16 shrink-0 place-items-center rounded-2xl bg-brand-600 font-display text-2xl font-semibold text-white">
+                  {next.patient.firstName[0]}{next.patient.lastName[0]}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[0.92rem] font-semibold text-brand-700">{next.status === "ARRIVE" ? "En salle d'attente" : `Patient suivant, à ${format(next.start, "HH:mm")}`}</p>
+                  <Link href={`/patients/${next.patientId}`} className="mt-0.5 block truncate font-display text-[1.6rem] font-semibold leading-tight hover:text-brand-700">{fullName(next.patient)}</Link>
+                  <p className="mt-1 text-slate-600">
+                    {[next.reason || next.type, next.patient.birthDate ? `${age(next.patient.birthDate)} ans` : null, next.patient.insurance && next.patient.insurance !== "Aucune" ? next.patient.insurance : null].filter(Boolean).join(", ")}
+                  </p>
+                  {medical && next.patient.allergies && <p className="mt-2 inline-flex rounded-lg bg-rose-50 px-2.5 py-1 text-[0.9rem] font-semibold text-rose-700">Allergie : {next.patient.allergies}</p>}
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2 border-t border-[#eef0f5] bg-[#f8f9fc] px-5 py-3.5 sm:px-6">
+                {next.status !== "ARRIVE" && (
+                  <form action={setAppointmentStatus.bind(null, next.id, "ARRIVE")}><button className="btn-secondary"><UserCheck size={17} />Il est arrivé</button></form>
+                )}
+                {medical && <Link href={`/consultations/nouvelle?patientId=${next.patientId}&appointmentId=${next.id}`} className="btn-primary"><Stethoscope size={17} />Démarrer la consultation</Link>}
+                <Link href={`/patients/${next.patientId}`} className="btn-ghost"><FolderOpen size={17} />Dossier</Link>
+              </div>
+            </div>
+          )}
+
+          {/* Planning du jour */}
+          <Section title="Planning du jour" actions={<Link href="/agenda?view=day" className="btn-ghost btn-sm">Ouvrir l&apos;agenda</Link>}>
+            {active.length === 0 ? (
+              <Empty icon={CalendarDays} title="Aucun rendez-vous aujourd'hui">
+                <Link href="/agenda/nouveau" className="btn-primary mt-4">Prendre un rendez-vous</Link>
+              </Empty>
+            ) : (
+              <ol>
+                {active.map((a, i) => {
+                  const st = APPT_STATUS[a.status];
+                  const past = ["TERMINE", "ABSENT"].includes(a.status);
+                  return (
+                    <li key={a.id}>
+                      {i === nowIndex && (
+                        <div className="flex items-center gap-3 px-5 py-1" aria-label="Maintenant">
+                          <span className="text-[0.8rem] font-semibold text-rose-600 tabular">{format(now, "HH:mm")}</span>
+                          <span className="h-0.5 flex-1 rounded bg-rose-500" />
+                        </div>
+                      )}
+                      <div className={cn("flex items-center gap-4 border-b border-[#eef0f5] px-5 py-3", past && "opacity-60")}>
+                        <span className="w-12 shrink-0 font-display text-[1.05rem] font-semibold tabular text-encre">{format(a.start, "HH:mm")}</span>
+                        <div className="min-w-0 flex-1">
+                          <Link href={`/patients/${a.patientId}`} className="block truncate font-semibold hover:text-brand-700">{fullName(a.patient)}</Link>
+                          <p className="truncate text-[0.88rem] text-slate-500">{a.reason || a.type}</p>
+                        </div>
+                        <Badge cls={st?.cls}>{st?.label}</Badge>
+                        <Link href={`/agenda/${a.id}`} className="btn-ghost btn-sm hidden sm:inline-flex" aria-label={`Rendez-vous de ${fullName(a.patient)}`}>Gérer</Link>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
             )}
           </Section>
         </div>
-      </div>
 
-      <div className="grid lg:grid-cols-3 gap-6">
-        <Section title="Chiffre d'affaires — 12 mois" className="lg:col-span-2"><div className="p-4"><RevenueChart data={revenue} currency={s.currency} /></div></Section>
-        <Section title="Patients par couverture"><div className="p-4"><DonutChart data={insurance} /></div></Section>
+        <div className="space-y-6">
+          <Section title="Salle d'attente" actions={<Armchair size={18} className="text-amber-600" />}>
+            {waiting.length === 0 ? <p className="px-5 py-5 text-slate-500">Personne n&apos;attend pour le moment.</p> : (
+              <ul>
+                {waiting.map((a) => (
+                  <li key={a.id} className="flex items-center gap-3 border-b border-[#eef0f5] px-5 py-3 last:border-0">
+                    <Link href={`/patients/${a.patientId}`} className="min-w-0 flex-1 truncate font-semibold hover:text-brand-700">{fullName(a.patient)}</Link>
+                    <span className="text-[0.88rem] text-slate-500 tabular">RDV {format(a.start, "HH:mm")}</span>
+                    {medical && <Link href={`/consultations/nouvelle?patientId=${a.patientId}&appointmentId=${a.id}`} className="btn-primary btn-sm"><Stethoscope size={14} />Recevoir</Link>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+
+          <Section title="À organiser">
+            <ul className="divide-y divide-[#eef0f5]">
+              <li>
+                <Link href="/rappels" className="flex items-center gap-3 px-5 py-3.5 hover:bg-brand-50/50">
+                  <span className="grid size-9 place-items-center rounded-xl bg-emerald-100 text-emerald-700"><MessageCircle size={18} /></span>
+                  <span className="flex-1">{toRemind > 0 ? <><strong>{toRemind} patient{toRemind > 1 ? "s" : ""}</strong> à rappeler pour demain</> : "Rappels de demain : tout est envoyé"}</span>
+                </Link>
+              </li>
+              {remindersDue.map((r) => (
+                <li key={r.id}>
+                  <Link href="/rappels" className="flex items-center gap-3 px-5 py-3.5 hover:bg-brand-50/50">
+                    <span className="grid size-9 place-items-center rounded-xl bg-amber-100 text-amber-700"><Bell size={18} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{r.title}</span>
+                      {r.patient && <span className="block truncate text-[0.88rem] text-slate-500">{fullName(r.patient)}</span>}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+              {lowStock.length > 0 && (
+                <li>
+                  <Link href="/stock" className="flex items-center gap-3 px-5 py-3.5 hover:bg-brand-50/50">
+                    <span className="grid size-9 place-items-center rounded-xl bg-rose-100 text-rose-700"><PackageX size={18} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">{lowStock.length} produit{lowStock.length > 1 ? "s" : ""} à commander</span>
+                      <span className="block truncate text-[0.88rem] text-slate-500">{lowStock.slice(0, 3).map((p) => p.name).join(", ")}</span>
+                    </span>
+                  </Link>
+                </li>
+              )}
+              {bdays.map((p) => (
+                <li key={p.id}>
+                  <Link href={`/patients/${p.id}`} className="flex items-center gap-3 px-5 py-3.5 hover:bg-brand-50/50">
+                    <span className="grid size-9 place-items-center rounded-xl bg-brand-100 text-brand-700"><Cake size={18} /></span>
+                    <span className="flex-1">Anniversaire de <strong>{fullName(p)}</strong> ({age(p.birthDate)} ans)</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Section>
+
+          {medical && recent.length > 0 && (
+            <Section title="Derniers patients vus" actions={<Link href="/consultations" className="btn-ghost btn-sm">Tout voir</Link>}>
+              <ul>
+                {recent.map((c) => (
+                  <li key={c.id}>
+                    <Link href={`/patients/${c.patientId}`} className="flex items-center gap-3 border-b border-[#eef0f5] px-5 py-3 last:border-0 hover:bg-brand-50/50">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-slate-100 text-[0.85rem] font-semibold text-slate-600">{c.patient.firstName[0]}{c.patient.lastName[0]}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">{fullName(c.patient)}</span>
+                        <span className="block truncate text-[0.88rem] text-slate-500">{c.diagnosis || c.reason || "Consultation"}</span>
+                      </span>
+                      <span className="flex items-center gap-1 text-[0.85rem] text-slate-500"><Clock size={13} />{fmtDate(c.date)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
+
+          <Link href="/patients" className="card flex items-center gap-3 p-5 hover:border-brand-300">
+            <span className="grid size-10 place-items-center rounded-xl bg-brand-100 text-brand-700"><Users size={19} /></span>
+            <span className="flex-1 font-semibold">Tous les patients</span>
+          </Link>
+        </div>
       </div>
-      <Section title="Consultations — 30 derniers jours"><div className="p-4"><VisitsChart data={visits} /></div></Section>
     </div>
   );
 }

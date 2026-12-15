@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Users, Plus, Search, Download } from "lucide-react";
-import { db } from "@/lib/db";
+import { db, like } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { PageHeader, Badge, Empty, Pagination } from "@/components/ui";
 import { age, fmtDate, INSURANCES } from "@/lib/utils";
@@ -18,7 +18,7 @@ export default async function Patients({ searchParams }: { searchParams: Promise
   if (q) {
     const words = q.split(/\s+/);
     where.AND = words.map((w) => ({
-      OR: [{ firstName: { contains: w } }, { lastName: { contains: w } }, { phone: { contains: w } }, { fileNumber: { contains: w } }, { cin: { contains: w } }],
+      OR: [{ firstName: like(w) }, { lastName: like(w) }, { phone: like(w) }, { fileNumber: like(w) }, { cin: like(w) }],
     }));
   }
   const [total, patients] = await Promise.all([

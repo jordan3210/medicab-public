@@ -1,0 +1,20 @@
+# Déploiement de MediCab sur Render (offre gratuite). Render › New › Blueprint › choisir ce dépôt.
+# La base de données est chez Neon (PostgreSQL gratuit) : collez son adresse dans DATABASE_URL quand Render la demande.
+services:
+  - type: web
+    name: medicab
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --no-audit --no-fund && npm run build:web
+    startCommand: npm run start:web
+    healthCheckPath: /api/sante
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: NODE_VERSION
+        value: "22"
+      - key: TZ
+        value: Africa/Casablanca

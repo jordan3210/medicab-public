@@ -1,4 +1,4 @@
-import { db, getSettings } from "@/lib/db";
+import { db, getSettings, IS_WEB } from "@/lib/db";
 import { requireUser, ROLES } from "@/lib/auth";
 import { PageHeader, Section, Field, Badge } from "@/components/ui";
 import SubmitButton from "@/components/SubmitButton";
@@ -45,7 +45,7 @@ export default async function Parametres() {
             </Field>
           </div>
         </Section>
-        <Section title="Copie des sauvegardes">
+        {!IS_WEB && <Section title="Copie des sauvegardes">
           <div className="p-5 grid gap-2">
             <Field label="Dossier de copie (clé USB, OneDrive…) — ex : E:\MediCab ou C:\Users\cabinet\OneDrive\MediCab">
               <input name="backupCopyDir" defaultValue={s.backupCopyDir} placeholder="Laisser vide pour désactiver" className="input font-mono" />
@@ -55,7 +55,7 @@ export default async function Parametres() {
               ? <p className="text-sm text-emerald-700">Dernière copie réussie le {fmtDateTime(new Date(copy.date))} dans {copy.dir}</p>
               : <p className="text-sm text-red-600">Échec de la dernière copie ({fmtDateTime(new Date(copy.date))}) : {copy.error}. Vérifiez que la clé est branchée.</p>)}
           </div>
-        </Section>
+        </Section>}
         <div className="flex justify-end"><SubmitButton>Enregistrer les paramètres</SubmitButton></div>
       </form>
 

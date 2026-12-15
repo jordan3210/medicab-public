@@ -15,7 +15,7 @@ export default async function Commencer() {
   const [patients, appts] = await Promise.all([db.patient.count(), db.appointment.count()]);
 
   return (
-    <div className="min-h-screen grid place-items-center bg-gradient-to-br from-brand-900 via-brand-700 to-brand-500 p-6">
+    <div className="relative min-h-screen grid place-items-center overflow-hidden bg-nuit p-6">
       <form action={endDemo} className="w-full max-w-lg rounded-3xl bg-white p-8 text-slate-800 shadow-2xl">
         <div className="grid size-12 place-items-center rounded-2xl bg-brand-100 text-brand-700"><Rocket size={24} /></div>
         <h1 className="mt-5 text-2xl font-semibold">Prête à commencer pour de vrai ?</h1>

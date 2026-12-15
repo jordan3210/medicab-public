@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Stethoscope, Plus } from "lucide-react";
-import { db, getSettings } from "@/lib/db";
+import { db, getSettings, like } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { PageHeader, Empty, Pagination } from "@/components/ui";
 import { fmtDateTime, fmtMoney, fullName, inputDate } from "@/lib/utils";
@@ -16,7 +16,7 @@ export default async function Consultations({ searchParams }: { searchParams: Pr
   const to = sp.to ? new Date(sp.to + "T23:59:59") : new Date(new Date().setHours(23, 59, 59));
   const page = Math.max(1, Number(sp.page) || 1);
   const where: Prisma.ConsultationWhereInput = { date: { gte: from, lte: to } };
-  if (sp.q) where.OR = [{ reason: { contains: sp.q } }, { diagnosis: { contains: sp.q } }, { patient: { lastName: { contains: sp.q } } }, { patient: { firstName: { contains: sp.q } } }];
+  if (sp.q) where.OR = [{ reason: like(sp.q) }, { diagnosis: like(sp.q) }, { patient: { lastName: like(sp.q) } }, { patient: { firstName: like(sp.q) } }];
   const [total, rows, agg] = await Promise.all([
     db.consultation.count({ where }),
     db.consultation.findMany({ where, include: { patient: true }, orderBy: { date: "desc" }, skip: (page - 1) * PER, take: PER }),

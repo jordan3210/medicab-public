@@ -273,3 +273,13 @@ model AuditLog {
   @@index([createdAt])
   @@index([entity, entityId])
 }
+
+/// Sauvegardes stockées en base (mode web : le disque du serveur n'est pas conservé).
+/// Volontairement absent de BACKUP_TABLES (une sauvegarde ne contient pas les sauvegardes).
+model Backup {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  size      Int
+  data      String
+  createdAt DateTime @default(now())
+}

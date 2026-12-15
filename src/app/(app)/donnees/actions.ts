@@ -1,12 +1,10 @@
 "use server";
-import fs from "fs/promises";
-import path from "path";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { parseTable, BACKUP_TABLES } from "@/lib/exporter";
-import { writeBackup, BACKUP_DIR } from "@/lib/backups";
+import { writeBackup, readBackup } from "@/lib/backups";
 import { nextFileNumber } from "../patients/actions";
 
 type Result = { ok?: string; error?: string; details?: string[] } | null;
@@ -125,7 +123,11 @@ export async function restoreBackup(_: Result, fd: FormData): Promise<Result> {
   if (String(fd.get("confirm") ?? "") !== "RESTAURER") return { error: "Tapez RESTAURER pour confirmer" };
   try {
     let json: string;
-    if (serverFile) json = await fs.readFile(path.join(BACKUP_DIR, path.basename(serverFile)), "utf8");
+    if (serverFile) {
+      const found = await readBackup(serverFile);
+      if (!found) return { error: "Sauvegarde introuvable" };
+      json = found;
+    }
     else if (file && file.size) json = await file.text();
     else return { error: "Choisissez un fichier de sauvegarde" };
     await restoreFrom(json);

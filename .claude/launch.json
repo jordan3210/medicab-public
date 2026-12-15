@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "medicab", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000 }
+    { "name": "medicab", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000 },
+    { "name": "medicab-essai", "runtimeExecutable": "npx", "runtimeArgs": ["next", "dev", "-p", "3007"], "port": 3007, "env": { "DATABASE_URL": "file:./essai-accueil.db" } }
   ]
 }

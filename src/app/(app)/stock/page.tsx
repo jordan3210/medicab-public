@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Package, Plus, Download, AlertTriangle, Clock, Coins, History } from "lucide-react";
 import { addDays } from "date-fns";
-import { db, getSettings } from "@/lib/db";
+import { db, getSettings, like } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { PageHeader, Badge, Empty, StatCard } from "@/components/ui";
 import { fmtDate, fmtMoney, PRODUCT_CATEGORIES, cn } from "@/lib/utils";
@@ -13,7 +13,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
   const s = await getSettings();
   const where: Prisma.ProductWhereInput = { archived: sp.arch === "1" };
   if (sp.cat) where.category = sp.cat;
-  if (sp.q) where.OR = [{ name: { contains: sp.q } }, { sku: { contains: sp.q } }, { supplier: { contains: sp.q } }];
+  if (sp.q) where.OR = [{ name: like(sp.q) }, { sku: like(sp.q) }, { supplier: like(sp.q) }];
   let products = await db.product.findMany({ where, orderBy: { name: "asc" } });
   const soon = addDays(new Date(), 60);
   const all = await db.product.findMany({ where: { archived: false } });

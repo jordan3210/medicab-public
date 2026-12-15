@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Receipt, Plus, Download } from "lucide-react";
 import { startOfMonth } from "date-fns";
-import { db, getSettings } from "@/lib/db";
+import { db, getSettings, like } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { PageHeader, Badge, Empty, Pagination, StatCard } from "@/components/ui";
 import { fmtDate, fmtMoney, fullName, inputDate, INVOICE_STATUS } from "@/lib/utils";
@@ -19,7 +19,7 @@ export default async function Facturation({ searchParams }: { searchParams: Prom
   const page = Math.max(1, Number(sp.page) || 1);
   const where: Prisma.InvoiceWhereInput = { date: { gte: from, lte: to } };
   if (sp.statut) where.status = unpaidOnly ? { in: ["IMPAYEE", "PARTIELLE"] } : sp.statut;
-  if (sp.q) where.OR = [{ number: { contains: sp.q } }, { patient: { lastName: { contains: sp.q } } }, { patient: { firstName: { contains: sp.q } } }];
+  if (sp.q) where.OR = [{ number: like(sp.q) }, { patient: { lastName: like(sp.q) } }, { patient: { firstName: like(sp.q) } }];
   const [total, rows, agg, payments] = await Promise.all([
     db.invoice.count({ where }),
     db.invoice.findMany({ where, include: { patient: true }, orderBy: { date: "desc" }, skip: (page - 1) * PER, take: PER }),

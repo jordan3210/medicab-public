@@ -19,6 +19,10 @@ Application web complète (utilisable aussi sur téléphone et tablette, install
 | **Sauvegardes** | Sauvegarde automatique quotidienne (30 conservées), avant chaque import/restauration, téléchargement manuel, restauration complète |
 | **Utilisateurs & rôles** | Administrateur, Médecin, Secrétaire (la secrétaire ne voit pas les données médicales) |
 
+## En ligne (recommandé)
+
+MediCab fonctionne comme un service web : voir [DEPLOIEMENT.md](DEPLOIEMENT.md) (Render + Neon, gratuit, sans carte bancaire). Sur Android, il s'installe comme une application (APK ou « Ajouter à l'écran d'accueil »).
+
 ## Démarrage rapide (Windows)
 
 Prérequis : [Node.js](https://nodejs.org) 20 ou plus récent.

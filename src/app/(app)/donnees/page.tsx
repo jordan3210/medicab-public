@@ -2,6 +2,7 @@ import { Download, FileSpreadsheet, ShieldCheck, Save } from "lucide-react";
 import { requireUser, can } from "@/lib/auth";
 import { PageHeader, Section } from "@/components/ui";
 import { listBackups } from "@/lib/backups";
+import { IS_WEB } from "@/lib/db";
 import { fmtDateTime, inputDate } from "@/lib/utils";
 import { startOfYear } from "date-fns";
 import { ImportForm, RestoreForm } from "./Forms";
@@ -62,10 +63,12 @@ export default async function Donnees() {
       {admin && (
         <Section title="Sauvegarde & restauration" actions={<ShieldCheck size={18} className="text-emerald-600" />}>
           <div className="p-5 space-y-5">
-            <p className="text-sm text-slate-600">Une sauvegarde automatique est faite chaque jour sur le serveur (30 dernières conservées), ainsi qu&apos;avant chaque import ou restauration. Pour une copie automatique sur clé USB ou OneDrive, indiquez un dossier dans Paramètres › Copie des sauvegardes.</p>
+            <p className="text-sm text-slate-600">{IS_WEB
+              ? <>Une sauvegarde automatique est faite chaque jour (14 dernières conservées), ainsi qu&apos;avant chaque import ou restauration. Téléchargez de temps en temps une sauvegarde complète sur votre ordinateur.</>
+              : <>Une sauvegarde automatique est faite chaque jour sur le serveur (30 dernières conservées), ainsi qu&apos;avant chaque import ou restauration. Pour une copie automatique sur clé USB ou OneDrive, indiquez un dossier dans Paramètres › Copie des sauvegardes.</>}</p>
             <div className="flex flex-wrap gap-2">
               <a href="/api/backup" className="btn-primary"><Download size={16} />Télécharger une sauvegarde complète</a>
-              <form action={backupNow}><button className="btn-secondary"><Save size={16} />Sauvegarder sur le serveur</button></form>
+              <form action={backupNow}><button className="btn-secondary"><Save size={16} />{IS_WEB ? "Sauvegarder maintenant" : "Sauvegarder sur le serveur"}</button></form>
             </div>
             {backups.length > 0 && (
               <div className="rounded-xl border border-slate-200 max-h-60 overflow-y-auto">
