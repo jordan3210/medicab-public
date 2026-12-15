@@ -1,4 +1,14 @@
-# Mettre MediCab en ligne (gratuit) : Render + Neon
+# Mettre MediCab en ligne (gratuit)
+
+## Ce qui est en place (15/12/2026) : Netlify + Neon
+- Adresse : **https://medicab-cabinet.netlify.app** (projet Netlify `medicab-cabinet`, équipe jordan3210, offre gratuite, sans carte, pas de mise en veille).
+- Base : Neon, projet `medicab` (Francfort), connexion directe. Variables Netlify : `DATABASE_URL`, `AUTH_SECRET`, `PUBLIC_URL`, `APP_TZ` (les fonctions Netlify refusent `TZ`, l'heure du Maroc est fixée dans `src/lib/db.ts`).
+- Visibilité du projet Netlify : **Public** (MediCab a sa propre connexion). Au premier accès, l'écran « Créez votre compte » crée l'administrateur.
+- Mettre à jour : depuis un clone propre du dépôt (pas le dossier de travail : `build:web` bascule `schema.prisma` en PostgreSQL), `npx netlify link` puis `npx netlify deploy --build --prod`.
+- Pourquoi pas Render : Render exige une carte bancaire (vérification), même pour l'offre gratuite. La procédure Render ci-dessous reste valable si une carte est ajoutée.
+- Dépôts : `jordan3210/medicab` (privé, référence) et `jordan3210/medicab-public` (copie publique).
+
+# Ancienne procédure : Render + Neon
 
 Résultat : une adresse du type `https://medicab-xxxx.onrender.com`, que Ghizlane ouvre sur l'ordinateur ou le téléphone.
 Temps : environ 20 minutes, une seule fois. Aucune carte bancaire.
