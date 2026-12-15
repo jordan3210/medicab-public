@@ -5,7 +5,7 @@ import { db, getSettings } from "@/lib/db";
 import { requireUser, can } from "@/lib/auth";
 import { PageHeader, Badge, Section, Info } from "@/components/ui";
 import ConfirmButton from "@/components/ConfirmButton";
-import { APPT_STATUS, fmtDateTime, fullName, inputDateTime, waPhone, cn } from "@/lib/utils";
+import { APPT_STATUS, fmtDateTime, fullName, inputDateTime, waLink, cn } from "@/lib/utils";
 import { reminderMessage } from "@/lib/reminders";
 import AppointmentForm from "../AppointmentForm";
 import { updateAppointment, setAppointmentStatus, deleteAppointment, markReminderSent } from "../actions";
@@ -17,7 +17,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
   const a = await db.appointment.findUnique({ where: { id }, include: { patient: true, consultation: true } });
   if (!a) notFound();
   const msg = reminderMessage(s, a);
-  const wa = waPhone(a.patient.phone);
+  const wa = waLink(a.patient.phone, msg, s.demoMode);
   const duration = Math.round((a.end.getTime() - a.start.getTime()) / 60000);
 
   return (
@@ -49,7 +49,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
             <div className="p-5 space-y-3">
               <p className="text-sm bg-slate-50 rounded-xl p-3 text-slate-700">{msg}</p>
               <div className="flex flex-wrap gap-2">
-                {wa && <a href={`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`} target="_blank" className="btn btn-sm bg-emerald-600 text-white hover:bg-emerald-700"><MessageCircle size={14} />WhatsApp</a>}
+                {wa && <a href={wa} target="_blank" className="btn btn-sm bg-emerald-600 text-white hover:bg-emerald-700"><MessageCircle size={14} />WhatsApp</a>}
                 {a.patient.phone && <a href={`sms:${a.patient.phone}?body=${encodeURIComponent(msg)}`} className="btn-secondary btn-sm">SMS</a>}
                 {a.patient.phone && <a href={`tel:${a.patient.phone}`} className="btn-secondary btn-sm"><Phone size={14} />Appeler</a>}
               </div>

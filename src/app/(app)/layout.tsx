@@ -3,12 +3,16 @@ import { requireUser } from "@/lib/auth";
 import { db, getSettings } from "@/lib/db";
 import { logout } from "@/app/login/actions";
 import { autoBackupIfDue } from "@/lib/backups";
+import { redirect } from "next/navigation";
+import Link from "next/link";
+import { Sparkles } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   const settings = await getSettings();
+  if (!settings.onboarded && user.role === "ADMIN") redirect("/bienvenue");
   void autoBackupIfDue();
   const endOfToday = new Date();
   endOfToday.setHours(23, 59, 59, 999);
@@ -21,6 +25,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="min-h-screen">
       <Sidebar user={user} cabinet={settings.cabinetName} badges={{ "/rappels": reminders, "/stock": lowStock }} logout={logout} />
       <main className="lg:pl-64">
+        {settings.demoMode && (
+          <div className="no-print flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-100 px-4 py-2 text-sm text-amber-900">
+            <Sparkles size={15} /><span><strong>Mode découverte</strong> : les patients et rendez-vous sont fictifs, essayez tout librement.</span>
+            {user.role === "ADMIN" && <Link href="/bienvenue/commencer" className="font-semibold underline underline-offset-2">Tout effacer et commencer pour de vrai</Link>}
+          </div>
+        )}
         <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">{children}</div>
       </main>
     </div>

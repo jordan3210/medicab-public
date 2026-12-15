@@ -7,8 +7,9 @@ import { RevenueChart, VisitsChart, DonutChart } from "@/components/Charts";
 import { APPT_STATUS, fmtDate, fmtMoney, fullName } from "@/lib/utils";
 import { format, startOfMonth, subMonths, startOfDay, endOfDay, subDays, addDays } from "date-fns";
 import { fr } from "date-fns/locale";
+import Tour from "./Tour";
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ refus?: string }> }) {
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ refus?: string; nouveau?: string }> }) {
   const sp = await searchParams;
   const user = await requireUser();
   const s = await getSettings();
@@ -52,6 +53,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-6">
       {sp.refus && <div className="card p-4 border-rose-200 bg-rose-50 text-rose-700 text-sm">Accès refusé : votre rôle ne permet pas d&apos;ouvrir cette page.</div>}
+      {sp.nouveau && <div className="card p-4 border-emerald-200 bg-emerald-50 text-emerald-800 text-sm">Les données de découverte ont été effacées (une sauvegarde a été faite avant). Votre cabinet est prêt : bienvenue !</div>}
       <PageHeader
         title={`Bonjour, ${user.name}`}
         subtitle={format(now, "EEEE d MMMM yyyy", { locale: fr })}
@@ -60,6 +62,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <Link href="/patients/nouveau" className="btn-primary"><Users size={16} />Nouveau patient</Link>
         </>}
       />
+
+      <Tour />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="RDV aujourd'hui" value={todayAppts.length} hint={`${waiting} en salle d'attente`} icon={CalendarDays} href="/agenda" />

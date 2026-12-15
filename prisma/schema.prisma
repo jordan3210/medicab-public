@@ -46,6 +46,12 @@ model Settings {
   reminderHoursBefore Int @default(24)
   /// Dossier où copier aussi chaque sauvegarde (clé USB, OneDrive…). Vide = désactivé
   backupCopyDir    String @default("")
+  /// Premier lancement : écran d'accueil déjà vu
+  onboarded        Boolean @default(false)
+  /// Données fictives chargées depuis l'écran d'accueil (bandeau « Mode découverte »)
+  demoMode         Boolean @default(false)
+  /// Visite guidée du tableau de bord terminée
+  tourDone         Boolean @default(false)
 }
 
 model Patient {

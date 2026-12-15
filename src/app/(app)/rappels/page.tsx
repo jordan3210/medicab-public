@@ -6,7 +6,7 @@ import { db, getSettings } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { PageHeader, Section, Badge, Empty } from "@/components/ui";
 import PatientPicker from "@/components/PatientPicker";
-import { fmtDate, fullName, inputDateTime, waPhone, REMINDER_STATUS, cn } from "@/lib/utils";
+import { fmtDate, fullName, inputDateTime, waLink, REMINDER_STATUS, cn } from "@/lib/utils";
 import { reminderMessage } from "@/lib/reminders";
 import { markReminderSent } from "../agenda/actions";
 import { createReminder, setReminderStatus, deleteReminder } from "./actions";
@@ -33,8 +33,8 @@ export default async function Rappels({ searchParams }: { searchParams: Promise<
         {toRemind.length === 0 ? <Empty icon={CheckCircle2} title="Tous les patients ont été prévenus" /> : (
           <ul className="divide-y divide-slate-100">
             {toRemind.map((a) => {
-              const wa = waPhone(a.patient.phone);
               const msg = reminderMessage(s, a);
+              const wa = waLink(a.patient.phone, msg, s.demoMode);
               return (
                 <li key={a.id} className="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-3">
                   <div className="w-40 text-sm"><p className="font-semibold text-brand-700">{format(a.start, "EEE d MMM · HH:mm", { locale: fr })}</p><p className="text-xs text-slate-500">{a.type}</p></div>
@@ -43,7 +43,7 @@ export default async function Rappels({ searchParams }: { searchParams: Promise<
                     <p className="text-xs text-slate-500 truncate">{a.patient.phone ?? "Pas de téléphone"}</p>
                   </div>
                   <div className="flex gap-2">
-                    {wa ? <a href={`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`} target="_blank" className="btn btn-sm bg-emerald-600 text-white hover:bg-emerald-700"><MessageCircle size={14} />WhatsApp</a> : <Badge cls="bg-rose-100 text-rose-700">Sans numéro</Badge>}
+                    {wa ? <a href={wa} target="_blank" className="btn btn-sm bg-emerald-600 text-white hover:bg-emerald-700"><MessageCircle size={14} />WhatsApp</a> : <Badge cls="bg-rose-100 text-rose-700">Sans numéro</Badge>}
                     {a.patient.phone && <a href={`sms:${a.patient.phone}?body=${encodeURIComponent(msg)}`} className="btn-secondary btn-sm">SMS</a>}
                     <form action={markReminderSent.bind(null, a.id)}><button className="btn-secondary btn-sm"><CheckCircle2 size={14} />Envoyé</button></form>
                   </div>

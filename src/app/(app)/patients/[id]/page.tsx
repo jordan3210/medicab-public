@@ -5,7 +5,7 @@ import { db, getSettings } from "@/lib/db";
 import { requireUser, can } from "@/lib/auth";
 import { Badge, Info, Section, Empty } from "@/components/ui";
 import ConfirmButton from "@/components/ConfirmButton";
-import { age, fmtDate, fmtDateTime, fmtMoney, fullName, APPT_STATUS, INVOICE_STATUS, waPhone, cn } from "@/lib/utils";
+import { age, fmtDate, fmtDateTime, fmtMoney, fullName, APPT_STATUS, INVOICE_STATUS, waLink, cn } from "@/lib/utils";
 import { toggleArchivePatient, deletePatient } from "../actions";
 
 const TABS = [
@@ -33,7 +33,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
   const balance = p.invoices.filter((i) => i.status !== "ANNULEE").reduce((a, i) => a + i.total - i.paid, 0);
   const upcoming = p.appointments.filter((a) => a.start > new Date() && !["ANNULE"].includes(a.status)).reverse();
   const visible = TABS.filter(([k]) => medical || !["consultations", "ordonnances"].includes(k));
-  const wa = waPhone(p.phone);
+  const wa = waLink(p.phone, undefined, s.demoMode);
 
   return (
     <div className="space-y-6">
@@ -52,7 +52,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
             <p className="text-sm text-slate-500 mt-1 flex flex-wrap gap-x-4 gap-y-1">
               <span>{p.gender === "F" ? "Femme" : "Homme"}{p.birthDate ? ` · ${age(p.birthDate)} ans (${fmtDate(p.birthDate)})` : ""}</span>
               {p.phone && <a href={`tel:${p.phone}`} className="inline-flex items-center gap-1 hover:text-brand-700"><Phone size={13} />{p.phone}</a>}
-              {wa && <a href={`https://wa.me/${wa}`} target="_blank" className="inline-flex items-center gap-1 hover:text-emerald-700"><MessageCircle size={13} />WhatsApp</a>}
+              {wa && <a href={wa} target="_blank" className="inline-flex items-center gap-1 hover:text-emerald-700"><MessageCircle size={13} />WhatsApp</a>}
               <span>{p.insurance}{p.insuranceNumber ? ` · ${p.insuranceNumber}` : ""}</span>
             </p>
           </div>

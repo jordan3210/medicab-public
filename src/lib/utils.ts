@@ -83,6 +83,13 @@ export const PRODUCT_CATEGORIES = ["Médicament", "Consommable", "Matériel", "V
 export const APPT_TYPES = ["Consultation", "Contrôle", "Urgence", "Acte", "Téléconsultation"];
 
 /** Normalise un numéro marocain pour WhatsApp (06… → 2126…) */
+/** Lien WhatsApp. En mode découverte, aucun numéro n'est utilisé (les patients sont fictifs) : WhatsApp laisse choisir le destinataire. */
+export function waLink(phone: string | null | undefined, text: string | undefined, demo: boolean) {
+  const num = demo ? "" : waPhone(phone);
+  if (num === null) return null;
+  return `https://wa.me/${num}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+}
+
 export function waPhone(phone?: string | null) {
   if (!phone) return null;
   let p = phone.replace(/[^\d+]/g, "");
