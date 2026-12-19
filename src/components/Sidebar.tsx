@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard, Users, CalendarDays, Stethoscope, Package, Receipt, Bell, History, Database, Settings, Menu, X, LogOut,
+  MessageSquareHeart, Video, KeyRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Logo from "./Logo";
@@ -15,10 +16,18 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "Au quotidien",
     items: [
       { href: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
+      { href: "/accueil", label: "Accueil & Alertes", icon: MessageSquareHeart },
       { href: "/agenda", label: "Agenda", icon: CalendarDays },
       { href: "/patients", label: "Patients", icon: Users },
       { href: "/consultations", label: "Consultations", icon: Stethoscope, perm: "medical" },
       { href: "/rappels", label: "Rappels", icon: Bell },
+    ],
+  },
+  {
+    title: "Sécurité & Salle",
+    items: [
+      { href: "/cameras", label: "Caméras & Cast", icon: Video, perm: "medical" },
+      { href: "/acces", label: "Porte esthétique", icon: KeyRound },
     ],
   },
   {
@@ -40,12 +49,12 @@ const GROUPS: { title: string; items: Item[] }[] = [
 /** Onglets du bas sur téléphone : les 4 écrans les plus utilisés + le menu complet */
 const TABS: Item[] = [
   { href: "/dashboard", label: "Accueil", icon: LayoutDashboard },
+  { href: "/accueil", label: "Alertes", icon: MessageSquareHeart },
   { href: "/agenda", label: "Agenda", icon: CalendarDays },
   { href: "/patients", label: "Patients", icon: Users },
-  { href: "/rappels", label: "Rappels", icon: Bell },
 ];
 const PERMS: Record<string, string[]> = { medical: ["ADMIN", "MEDECIN"], data: ["ADMIN", "MEDECIN"], admin: ["ADMIN"] };
-const ROLE_LABEL: Record<string, string> = { ADMIN: "Administrateur", MEDECIN: "Médecin", SECRETAIRE: "Secrétaire" };
+const ROLE_LABEL: Record<string, string> = { ADMIN: "Administrateur", MEDECIN: "Médecin", SECRETAIRE: "Assistante" };
 
 export default function Sidebar({
   user, cabinet, badges, logout,
@@ -98,7 +107,7 @@ export default function Sidebar({
 
   const footer = (
     <div className="relative mt-4 flex items-center gap-3 rounded-2xl bg-white/6 p-2.5">
-      <div className="grid size-10 shrink-0 place-items-center rounded-full bg-[#f2c14e] font-display text-base font-semibold text-nuit">
+      <div className="grid size-10 shrink-0 place-items-center rounded-full bg-laiton font-display text-base font-semibold text-nuit">
         {user.name.replace(/^Dr\.?\s*/i, "").slice(0, 1).toUpperCase()}
       </div>
       <div className="min-w-0 flex-1">
@@ -145,7 +154,7 @@ export default function Sidebar({
             <span className="block max-w-[50vw] truncate text-xs text-slate-500">{cabinet}</span>
           </span>
         </Link>
-        <Link href="/compte" className="grid size-10 place-items-center rounded-full bg-[#f2c14e] font-display font-semibold text-nuit" aria-label="Mon compte">
+        <Link href="/compte" className="grid size-10 place-items-center rounded-full bg-laiton font-display font-semibold text-nuit" aria-label="Mon compte">
           {user.name.replace(/^Dr\.?\s*/i, "").slice(0, 1).toUpperCase()}
         </Link>
       </header>

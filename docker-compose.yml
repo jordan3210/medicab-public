@@ -10,3 +10,13 @@ services:
     volumes:
       - ./data:/app/data
       - ./data/backups:/app/backups
+
+  go2rtc:
+    image: alexxit/go2rtc:latest
+    restart: unless-stopped
+    ports:
+      - "1984:1984"
+      - "8555:8555/tcp"
+      - "8555:8555/udp"
+    volumes:
+      - ./go2rtc.yaml:/config/go2rtc.yaml

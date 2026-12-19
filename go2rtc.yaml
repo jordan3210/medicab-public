@@ -1,0 +1,26 @@
+# Passerelle vidéo locale go2rtc pour DVR Dahua 8 canaux (100 % LAN)
+# Remplacez <user>, <pass> et <IP_DVR> lors de la session sur place au cabinet.
+api:
+  listen: ":1984"
+  origin: "*"
+
+webrtc:
+  listen: ":8555"
+
+streams:
+  cam_1_sub: rtsp://medicab_cam:changeme@192.168.1.108:554/cam/realmonitor?channel=1&subtype=1
+  cam_1_main: rtsp://medicab_cam:changeme@192.168.1.108:554/cam/realmonitor?channel=1&subtype=0
+  cam_2_sub: rtsp://medicab_cam:changeme@192.168.1.108:554/cam/realmonitor?channel=2&subtype=1
+  cam_2_main: rtsp://medicab_cam:changeme@192.168.1.108:554/cam/realmonitor?channel=2&subtype=0
+  cam_3_sub: rtsp://medicab_cam:changeme@192.168.1.108:554/cam/realmonitor?channel=3&subtype=1
+  cam_3_main: rtsp://medicab_cam:changeme@192.168.1.108:554/cam/realmonitor?channel=3&subtype=0
+  cam_4_sub: rtsp://medicab_cam:changeme@192.168.1.108:554/cam/realmonitor?channel=4&subtype=1
+  cam_4_main: rtsp://medicab_cam:changeme@192.168.1.108:554/cam/realmonitor?channel=4&subtype=0
+  cam_5_sub: rtsp://medicab_cam:changeme@192.168.1.108:554/cam/realmonitor?channel=5&subtype=1
+  cam_5_main: rtsp://medicab_cam:changeme@192.168.1.108:554/cam/realmonitor?channel=5&subtype=0
+  cam_6_sub: rtsp://medicab_cam:changeme@192.168.1.108:554/cam/realmonitor?channel=6&subtype=1
+  cam_6_main: rtsp://medicab_cam:changeme@192.168.1.108:554/cam/realmonitor?channel=6&subtype=0
+  cam_7_sub: rtsp://medicab_cam:changeme@192.168.1.108:554/cam/realmonitor?channel=7&subtype=1
+  cam_7_main: rtsp://medicab_cam:changeme@192.168.1.108:554/cam/realmonitor?channel=7&subtype=0
+  cam_8_sub: rtsp://medicab_cam:changeme@192.168.1.108:554/cam/realmonitor?channel=8&subtype=1
+  cam_8_main: rtsp://medicab_cam:changeme@192.168.1.108:554/cam/realmonitor?channel=8&subtype=0

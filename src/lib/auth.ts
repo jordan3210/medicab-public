@@ -5,7 +5,7 @@ import { db } from "./db";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE, verifySession, type SessionPayload } from "./session";
 
-export const ROLES = { ADMIN: "Administrateur", MEDECIN: "Médecin", SECRETAIRE: "Secrétaire" } as const;
+export const ROLES = { ADMIN: "Administrateur", MEDECIN: "Médecin", SECRETAIRE: "Assistante" } as const;
 
 /** Permissions par module */
 const PERMS: Record<string, string[]> = {

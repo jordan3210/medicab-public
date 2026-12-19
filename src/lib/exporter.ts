@@ -134,6 +134,7 @@ export async function parseTable(file: File): Promise<Record<string, string>[]> 
 export const BACKUP_TABLES = [
   "settings", "user", "patient", "appointment", "consultation", "prescription", "prescriptionItem",
   "invoice", "invoiceItem", "payment", "product", "stockMovement", "reminder", "auditLog",
+  "internalMessage", "cameraConfig", "doorAccessRule", "doorAccessLog", "castScreen",
 ] as const;
 
 export async function fullBackup() {

@@ -26,14 +26,17 @@ model User {
   consultations  Consultation[]
   stockMovements StockMovement[]
   auditLogs      AuditLog[]
+  doorRule       DoorAccessRule?
+  doorLogs       DoorAccessLog[]
+  sentMessages   InternalMessage[]
 }
 
 /// Paramètres du cabinet (une seule ligne, id = "default")
 model Settings {
   id               String @id @default("default")
-  cabinetName      String @default("Cabinet Médical")
-  doctorName       String @default("Dr.")
-  specialty        String @default("Médecine générale")
+  cabinetName      String @default("Cabinet Dr Ghizlane Bahbah")
+  doctorName       String @default("Dr Ghizlane Bahbah")
+  specialty        String @default("Médecine générale & Soins esthétiques")
   address          String @default("")
   city             String @default("")
   phone            String @default("")
@@ -54,6 +57,21 @@ model Settings {
   demoMode         Boolean @default(false)
   /// Visite guidée du tableau de bord terminée
   tourDone         Boolean @default(false)
+  /// DVR Dahua (réseau local du cabinet)
+  dvrHost          String @default("")
+  dvrPort          Int    @default(80)
+  dvrRtspPort      Int    @default(554)
+  dvrUser          String @default("")
+  dvrPassword      String @default("")
+  go2rtcUrl        String @default("http://localhost:1984")
+  /// Détection de présence anti-spam
+  presenceCooldownSec    Int @default(180)
+  presenceQuietThreshold Int @default(3)
+  /// Porte connectée — Salle de soins esthétiques
+  doorName         String @default("Salle de soins esthétiques")
+  doorProvider     String @default("simulation") // simulation | dahua | http | tuya
+  doorEndpoint     String @default("")
+  doorState        String @default("VERROUILLEE") // OUVERTE | FERMEE | VERROUILLEE
 }
 
 model Patient {
@@ -284,4 +302,78 @@ model Backup {
   size      Int
   data      String
   createdAt DateTime @default(now())
+}
+
+/// Communication interne temps réel (Assistantes ↔ Médecin) & pop-ups d'alerte
+/// Catégories : NOUVEAU_PATIENT | URGENCE | DELEGUE_MEDICAL | MESSAGE | PRESENCE
+model InternalMessage {
+  id             String    @id @default(cuid())
+  senderId       String?
+  sender         User?     @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  senderName     String
+  senderRole     String    @default("SECRETAIRE")
+  targetRole     String    @default("MEDECIN") // MEDECIN | ASSISTANTE | TOUS
+  category       String    @default("MESSAGE")
+  priority       String    @default("NORMALE") // NORMALE | HAUTE | URGENTE
+  title          String
+  body           String    @default("")
+  quickReply     String?
+  readAt         DateTime?
+  acknowledgedBy String?
+  createdAt      DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([targetRole, readAt])
+}
+
+/// Configuration des 8 caméras du DVR Dahua
+model CameraConfig {
+  id               String  @id @default(cuid())
+  channel          Int     @unique
+  name             String
+  zone             String  @default("Salle d'attente")
+  streamType       String  @default("COAX") // COAX | IP
+  enabled          Boolean @default(true)
+  presenceAlert    Boolean @default(false)
+  rtspSubOverride  String?
+  rtspMainOverride String?
+}
+
+/// Droits d'accès par personne pour la porte connectée (salle esthétique)
+model DoorAccessRule {
+  id          String  @id @default(cuid())
+  userId      String  @unique
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  canOpen     Boolean @default(false)
+  canLock     Boolean @default(false)
+  canUnlock   Boolean @default(false)
+  allowedDays String  @default("Lun-Sam")
+  startHour   Int     @default(8)
+  endHour     Int     @default(20)
+  notes       String?
+}
+
+/// Historique des accès à la porte connectée
+model DoorAccessLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userName  String
+  action    String   // OUVRIR | VERROUILLER | FERMER
+  source    String   @default("MediCab")
+  room      String   @default("Salle de soins esthétiques")
+  details   String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// Écrans de cast (2e écran médecin, TV accueil, tablette)
+model CastScreen {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  name          String
+  mode          String   @default("MOSAIQUE") // MOSAIQUE | CAMERA
+  activeChannel Int      @default(1)
+  updatedAt     DateTime @updatedAt
 }
